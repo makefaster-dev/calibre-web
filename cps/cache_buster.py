@@ -22,6 +22,8 @@
 import os
 import hashlib
 
+from flask import request
+
 from . import logger
 
 
@@ -80,7 +82,12 @@ def init_cache_busting(app):
         """
         Serve a request for a static file having a busted name.
         """
-        return original_static_view(filename=unbust_filename(filename))
+        response = original_static_view(filename=unbust_filename(filename))
+        if request.args.get("q"):
+            # The URL is content-hashed, so the response can be cached
+            # for a long time: a changed file gets a different URL.
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
     # Replace the default static file view with our debusting view.
     original_static_view = app.view_functions["static"]

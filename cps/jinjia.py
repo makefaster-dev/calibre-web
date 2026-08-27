@@ -24,6 +24,7 @@
 
 from markupsafe import escape
 import datetime
+import os
 import mimetypes
 from uuid import uuid4
 
@@ -188,3 +189,26 @@ def clean_string(unsafe_text):
     return html_clean_string(unsafe_text)
 
 
+
+@jinjia.app_template_filter('cover_data_uri')
+def cover_data_uri(book):
+    from . import helper
+    return helper.get_cover_data_uri(book, constants.COVER_THUMBNAIL_MEDIUM)
+
+_inline_static_cache = {}
+
+
+@jinjia.app_template_global('inline_static')
+def inline_static(filename):
+    """Return the text of a static asset so templates can inline it."""
+    cached = _inline_static_cache.get(filename)
+    if cached is None:
+        path = os.path.join(constants.STATIC_DIR, *filename.split('/'))
+        try:
+            with open(path, 'rt', encoding='utf-8') as static_file:
+                cached = static_file.read()
+        except OSError:
+            log.error("Could not inline static file %s", filename)
+            cached = ''
+        _inline_static_cache[filename] = cached
+    return cached

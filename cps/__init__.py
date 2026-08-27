@@ -25,7 +25,7 @@ import sys
 import os
 import mimetypes
 
-from flask import Flask
+from flask import Flask, request
 from flask.sessions import SecureCookieSessionInterface
 from flask_themes2 import Themes
 from .MyLoginManager import MyLoginManager
@@ -39,6 +39,7 @@ from .dep_check import dependency_check
 from .updater import Updater
 from . import config_sql
 from . import cache_buster
+from . import compress
 from . import ub, db
 
 try:
@@ -184,8 +185,20 @@ def create_app():
     if not hasattr(app, "theme_manager"):
         themes_extension.init_themes(app)
 
-    if os.environ.get('FLASK_DEBUG'):
+    if not os.environ.get('FLASK_DEBUG'):
         cache_buster.init_cache_busting(app)
+    compress.init_compression(app)
+
+    @app.after_request
+    def _html_freshness(response):
+        # Give HTML pages a short private freshness window so repeat visits
+        # skip the round trip while still picking up changes quickly.
+        if (request.method == "GET"
+                and response.status_code == 200
+                and response.mimetype == "text/html"
+                and "Cache-Control" not in response.headers):
+            response.headers["Cache-Control"] = "private, max-age=60"
+        return response
     log.info('Starting Calibre Web...')
     Principal(app)
     lm.init_app(app)

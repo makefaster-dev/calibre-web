@@ -1,6 +1,13 @@
-{% macro book_cover(book, alt=None) -%}
+{% macro book_cover(book, alt=None, inline=False) -%}
     {%- set image_title = book.title if book.title else book.name -%}
     {%- set image_alt = alt if alt else image_title -%}
+    {%- set data_uri = book|cover_data_uri if inline else None -%}
+    {% if data_uri %}
+    <img
+        src="{{ data_uri }}"
+        alt="{{ image_alt }}"
+    />
+    {% else %}
     {% set srcset = book|get_cover_srcset %}
     <img
         srcset="{{ srcset }}"
@@ -8,6 +15,7 @@
         alt="{{ image_alt }}"
         loading="lazy"
     />
+    {% endif %}
 {%- endmacro %}
 
 {% macro series(series, alt=None) -%}

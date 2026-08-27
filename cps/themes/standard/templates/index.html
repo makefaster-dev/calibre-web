@@ -1,7 +1,8 @@
 {% import 'image.html' as image %}
 {% extends theme("layout.html") %}
 {% block body %}
-{% if current_user.show_detail_random() and page != "discover" %}
+{% set random_section = current_user.show_detail_random() and page != "discover" %}
+{% if random_section %}
 <div class="discover random-books">
   <h2 class="random-books">{{_('Discover (Random Books)')}}</h2>
   <div class="row display-flex">
@@ -10,7 +11,7 @@
       <div class="cover">
           <a href="{{ url_for('web.show_book', book_id=entry.Books.id) }}" {% if simple==false %}data-toggle="modal" data-target="#bookDetailsModal" data-remote="false"{% endif %}>
               <span class="img" title="{{ entry.Books.title }}">
-                {{ image.book_cover(entry.Books) }}
+                {{ image.book_cover(entry.Books, inline=loop.first) }}
                 {% if entry[2] == True %}<span class="badge read glyphicon glyphicon-ok"></span>{% endif %}
               </span>
           </a>
@@ -93,7 +94,7 @@
       <div class="cover">
           <a href="{{ url_for('web.show_book', book_id=entry.Books.id) }}" {% if simple==false %}data-toggle="modal" data-target="#bookDetailsModal" data-remote="false"{% endif %}>
             <span class="img" title="{{ entry.Books.title }}">
-              {{ image.book_cover(entry.Books) }}
+              {{ image.book_cover(entry.Books, inline=(loop.first and not random_section)) }}
               {% if entry[2] == True %}<span class="badge read glyphicon glyphicon-ok"></span>{% endif %}
             </span>
           </a>
