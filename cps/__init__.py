@@ -185,7 +185,7 @@ def create_app():
     if not hasattr(app, "theme_manager"):
         themes_extension.init_themes(app)
 
-    if os.environ.get('FLASK_DEBUG'):
+    if not os.environ.get('FLASK_DEBUG'):
         cache_buster.init_cache_busting(app)
     compress.init_compression(app)
 

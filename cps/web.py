@@ -1153,6 +1153,16 @@ def category_list():
 # ################################### Download/Send ##################################################################
 
 
+def cache_versioned_response(response):
+    # Cover URLs carry a version query parameter derived from the book's
+    # last-modified timestamp, so browsers may cache them for a long time:
+    # an updated cover gets a different URL. Kept private since covers can
+    # sit behind authentication.
+    if response is not None and request.args.get("c"):
+        response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
+    return response
+
+
 @web.route("/cover/<int:book_id>")
 @web.route("/cover/<int:book_id>/<string:resolution>")
 @login_required_if_no_ano
@@ -1164,7 +1174,7 @@ def get_cover(book_id, resolution=None):
         'lg': constants.COVER_THUMBNAIL_LARGE,
     }
     cover_resolution = resolutions.get(resolution, None)
-    return get_book_cover(book_id, cover_resolution)
+    return cache_versioned_response(get_book_cover(book_id, cover_resolution))
 
 
 @web.route("/series_cover/<int:series_id>")
@@ -1178,7 +1188,7 @@ def get_series_cover(series_id, resolution=None):
         'lg': constants.COVER_THUMBNAIL_LARGE,
     }
     cover_resolution = resolutions.get(resolution, None)
-    return get_series_cover_thumbnail(series_id, cover_resolution)
+    return cache_versioned_response(get_series_cover_thumbnail(series_id, cover_resolution))
 
 
 
