@@ -39,6 +39,7 @@ from .dep_check import dependency_check
 from .updater import Updater
 from . import config_sql
 from . import cache_buster
+from . import compress
 from . import ub, db
 
 try:
@@ -186,6 +187,7 @@ def create_app():
 
     if os.environ.get('FLASK_DEBUG'):
         cache_buster.init_cache_busting(app)
+    compress.init_compression(app)
     log.info('Starting Calibre Web...')
     Principal(app)
     lm.init_app(app)
