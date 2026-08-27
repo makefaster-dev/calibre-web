@@ -17,6 +17,7 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import base64
 import os
 import random
 import io
@@ -777,6 +778,40 @@ def get_book_cover_internal(book, resolution=None):
                 return get_cover_on_failure()
     else:
         return get_cover_on_failure()
+
+
+_data_uri_cache = {}
+
+
+def get_cover_data_uri(book, resolution):
+    """Return the cover as a data URI so the document can paint it without
+    waiting for a separate image request, or None when unavailable."""
+    if not (book and book.has_cover) or config.config_use_google_drive:
+        return None
+    cover_file_path = os.path.join(config.get_book_path(), book.path)
+    source = os.path.join(cover_file_path, "cover.jpg")
+    if not os.path.isfile(source):
+        return None
+    try:
+        mtime = os.path.getmtime(source)
+        key = (book.id, resolution)
+        cached = _data_uri_cache.get(key)
+        if cached and cached[0] == mtime:
+            return cached[1]
+        thumbnail = get_on_demand_cover_thumbnail(cover_file_path, book.id, resolution)
+        path = os.path.join(*thumbnail) if thumbnail else source
+        with open(path, 'rb') as img_file:
+            data = img_file.read()
+        if len(data) > 60000:
+            # An oversized inline image would bloat every document
+            return None
+        uri = 'data:image/jpeg;base64,' + base64.b64encode(data).decode('ascii')
+        if len(_data_uri_cache) > 512:
+            _data_uri_cache.clear()
+        _data_uri_cache[key] = (mtime, uri)
+        return uri
+    except OSError:
+        return None
 
 
 def get_on_demand_cover_thumbnail(cover_file_path, book_id, resolution):

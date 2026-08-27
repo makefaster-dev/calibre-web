@@ -188,3 +188,8 @@ def clean_string(unsafe_text):
     return html_clean_string(unsafe_text)
 
 
+
+@jinjia.app_template_filter('cover_data_uri')
+def cover_data_uri(book):
+    from . import helper
+    return helper.get_cover_data_uri(book, constants.COVER_THUMBNAIL_MEDIUM)
