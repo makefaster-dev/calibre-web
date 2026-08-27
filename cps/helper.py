@@ -768,11 +768,42 @@ def get_book_cover_internal(book, resolution=None):
         else:
             cover_file_path = os.path.join(config.get_book_path(), book.path)
             if os.path.isfile(os.path.join(cover_file_path, "cover.jpg")):
+                if resolution:
+                    thumbnail = get_on_demand_cover_thumbnail(cover_file_path, book.id, resolution)
+                    if thumbnail:
+                        return send_from_directory(*thumbnail)
                 return send_from_directory(cover_file_path, "cover.jpg")
             else:
                 return get_cover_on_failure()
     else:
         return get_cover_on_failure()
+
+
+def get_on_demand_cover_thumbnail(cover_file_path, book_id, resolution):
+    """Resize a cover to the requested resolution the first time it is asked
+    for, so right-sized images are served even before the scheduled thumbnail
+    task has run. Returns (directory, filename) of the cached thumbnail, or
+    None when resizing is unavailable or not worthwhile."""
+    if not use_IM:
+        return None
+    height = 255 * resolution
+    source = os.path.join(cover_file_path, "cover.jpg")
+    cache = fs.FileSystem()
+    filename = "ondemand-{}-{}.jpg".format(book_id, resolution)
+    try:
+        cached_file = cache.get_cache_file_path(filename, CACHE_TYPE_THUMBNAILS)
+        if not os.path.isfile(cached_file) or os.path.getmtime(cached_file) < os.path.getmtime(source):
+            with Image(filename=source) as img:
+                if img.height <= height:
+                    return None
+                width = int(img.width * (height / float(img.height)))
+                img.resize(width=width if width % 2 == 0 else width + 1, height=height, filter='lanczos')
+                img.format = 'jpeg'
+                img.save(filename=cached_file)
+        return cache.get_cache_file_dir(filename, CACHE_TYPE_THUMBNAILS), filename
+    except Exception as ex:
+        log.debug('Error generating on-demand cover thumbnail: ' + str(ex))
+        return None
 
 
 def get_book_cover_thumbnail(book, resolution):
